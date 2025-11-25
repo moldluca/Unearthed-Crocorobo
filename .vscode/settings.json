@@ -1,0 +1,10 @@
+{
+    // Use pybricksdev to run Python files from the Code Runner extension.
+    // This makes the Code Runner "Run" button upload the active file to the hub (BLE by default).
+    "code-runner.executorMap": {
+        "python": "pybricksdev run --wait ble test_pybricks_spike_prime.py"
+    },
+    // Run in the integrated terminal so interactive prompts and output appear normally
+    "code-runner.runInTerminal": true,
+    "code-runner.clearPreviousOutput": true
+}
