@@ -1,49 +1,73 @@
-# Pybricks Spike Prime quick test
+# Unearthed — Crocorobo
 
-This repository contains a small MicroPython test script designed to run on a LEGO Spike Prime hub using the Pybricks runtime.
+MicroPython code for a **LEGO SPIKE Prime** hub running the [Pybricks](https://pybricks.com)
+runtime, written for the Crocorobo team's *Unearthed* robot.
 
-Files
-- `test_pybricks_spike_prime.py` — MicroPython script that runs a motor encoder movement test and an optional color sensor read.
+## Files
 
-What it does
-- Runs a motor movement test on Port A (and tries Port B if present). The motor spins for ~1s and the script checks the encoder to confirm movement.
-- Attempts to read a color sensor on Port C (if attached).
-- Prints PASS/FAIL/SKIP messages to the hub console.
+| File | Role |
+|---|---|
+| `main.py` | Main runtime — waits for a button press, then drives the mission |
+| `test_pybricks_spike_prime.py` | Hardware smoke test — motors and colour sensor |
+| `button_debug.py` | Prints which button API the hub actually exposes |
+| `run_when_hub_appears.sh` | macOS helper — waits for the hub over Bluetooth, then uploads |
+| `.vscode/tasks.json` | VS Code tasks for uploading over BLE or USB |
 
-How to run
+## `main.py` — behaviour
 
-1) Using pybricksdev (recommended CLI):
+1. Shows `0` on the hub display at startup.
+2. On **right button** press: shows `1`, turns the button light green, runs `run_one()`.
+3. When the mission finishes: shows `R` and cycles the button light through several colours.
 
-   - Install the helper CLI on your computer (if you don't already have it):
+`run_one()` drives forward 85 cm (4 × 20 cm + 5 cm), then back 40 cm. It corrects heading with
+the gyroscope when one is available, and falls back to encoder-differential correction when it
+isn't.
 
-   ```bash
-   python3 -m pip install --user pybricksdev
-   ```
+The file is written defensively: it detects which button, display and light APIs the installed
+Pybricks version exposes and falls back when a newer API is missing. This is what makes it work
+across firmware versions — if you hit an API mismatch, run `button_debug.py` first and adapt
+from its output.
 
-   - Connect your Spike Prime hub to your computer via USB and put it into USB mode (follow Pybricks docs if needed).
+## `test_pybricks_spike_prime.py` — hardware check
 
-   - Run the script on the hub:
+- Spins the motor on **port A** (and port B if present) for ~1 s, then verifies via the encoder
+  that it actually moved.
+- Reads a colour sensor on **port C**, if attached.
+- Prints `PASS` / `FAIL` / `SKIP` to the hub console.
 
-   ```bash
-   pybricksdev run test_pybricks_spike_prime.py
-   ```
+Run this first when something behaves oddly — it separates wiring and port problems from
+logic problems.
 
-   You should see printed output in your terminal. If you prefer, you can also open the file with Pybricks Code and run it from there.
+## Setup
 
-2) Using Pybricks Code web-based editor:
+Install the Pybricks CLI on your computer:
 
-   - Open Pybricks Code in your browser.
-   - Create a new file and paste the contents of `test_pybricks_spike_prime.py`.
-   - Upload/run on your hub.
+```bash
+python3 -m pip install --user pybricksdev
+```
 
-Notes and assumptions
-- This script is written for the Spike Prime / Pybricks MicroPython runtime.
-- It must be executed on the hub (or run via `pybricksdev` to run remotely). It cannot be executed on a normal PC Python interpreter.
-- The script makes minimal assumptions: motor on Port A is present. If a device is missing, the script prints SKIP for that test.
+The hub must be running the **Pybricks firmware**, not the stock LEGO firmware. See the
+[Pybricks installation guide](https://pybricks.com/install/) to flash it.
 
-Next steps / customization ideas
-- Adjust motor ports, speeds, or durations to match your robot.
-- Add tests for additional sensors (gyro, ultrasonic) or move sequential robot behaviors.
-- If you want an automated host-side test runner (to check messages programmatically), I can provide a `pybricksdev` host script that runs the test and parses output.
+## Running a script
 
-If you want, tell me which ports and devices (which motors, sensors) your robot actually uses and I will customize the test script to match.
+Over USB:
+
+```bash
+pybricksdev run usb main.py
+```
+
+Over Bluetooth:
+
+```bash
+pybricksdev run ble main.py
+```
+
+In VS Code, open the file and run the **"Upload to Spike (BLE)"** or **"Upload to Spike (USB)"**
+task instead.
+
+If the hub is hard to catch over Bluetooth on macOS, `./run_when_hub_appears.sh` polls for it
+and launches `pybricksdev` as soon as it shows up.
+
+> While a BLE session is active, don't interrupt with `Ctrl+C` — let the script finish or
+> disconnect the hub normally, otherwise the connection can be left in a bad state.
